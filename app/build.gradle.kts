@@ -28,4 +28,5 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cx")
     implementation("androidx.camera:camera-view:$cx")
     implementation("jp.co.cyberagent.android:gpuimage:2.1.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }
