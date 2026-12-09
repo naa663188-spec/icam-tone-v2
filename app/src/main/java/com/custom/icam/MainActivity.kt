@@ -220,9 +220,10 @@ class MainActivity : AppCompatActivity() {
                 bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
 
                 val gpu = GPUImage(this@MainActivity).apply {
-                    setImage(bmp)
-                    setFilter(IphoneToneFilter(currentStyle))
+                   setImage(bmp)
+                   setFilter(IphoneToneFilter.createFullIphonePipeline(currentStyle))
                 }
+                
                 val res = gpu.bitmapWithFilterApplied
 
                 val vals = ContentValues().apply {
