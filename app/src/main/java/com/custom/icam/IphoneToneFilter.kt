@@ -4,7 +4,7 @@ import android.opengl.GLES20
 import jp.co.cyberagent.android.gpuimage.filter.GPUImageFilter
 
 class IphoneToneFilter(private var styleIndex: Int = 0) :
-    GPUImageFilter(NO_FILTER_VERTEX_SHADER, IPHONE15_SMART_HDR5_SHADER) {
+    GPUImageFilter(NO_FILTER_VERTEX_SHADER, POCO_M7_PRO_TO_IPHONE_SHADER) {
 
     private var styleLocation: Int = 0
 
@@ -24,14 +24,22 @@ class IphoneToneFilter(private var styleIndex: Int = 0) :
     }
 
     companion object {
-        // 0 = Standard, 1 = Rich Contrast, 2 = Vibrant, 3 = Warm, 4 = Cool
-        private const val IPHONE15_SMART_HDR5_SHADER = """
+        // 0 = Standard (iPhone Natural), 1 = Rich Contrast, 2 = Vibrant, 3 = Warm, 4 = Cool
+        private const val POCO_M7_PRO_TO_IPHONE_SHADER = """
             precision highp float;
             varying highp vec2 textureCoordinate;
             uniform sampler2D inputImageTexture;
             uniform int uStyle;
 
-            // Deteksi area warna kulit agar tetap realistis & tidak berubah artifisial
+            vec3 toLinear(vec3 srgb) {
+                return pow(max(srgb, vec3(0.0)), vec3(2.2));
+            }
+
+            vec3 toSRGB(vec3 lin) {
+                return pow(max(lin, vec3(0.0)), vec3(1.0 / 2.2));
+            }
+
+            // Proteksi warna kulit agar tetap creamy & sehat khas iPhone
             float detectSkinMask(vec3 rgb) {
                 float maxC = max(rgb.r, max(rgb.g, rgb.b));
                 float minC = min(rgb.r, min(rgb.g, rgb.b));
@@ -39,61 +47,91 @@ class IphoneToneFilter(private var styleIndex: Int = 0) :
                 float rDominant = smoothstep(0.02, 0.14, rgb.r - rgb.g);
                 float gAboveB = smoothstep(0.0, 0.10, rgb.g - rgb.b);
                 float notTooSat = 1.0 - smoothstep(0.35, 0.65, diff);
-                float notDark = smoothstep(0.12, 0.30, rgb.r);
+                float notDark = smoothstep(0.10, 0.28, rgb.r);
                 return clamp(rDominant * gAboveB * notTooSat * notDark, 0.0, 1.0);
             }
 
             void main() {
                 vec4 tex = texture2D(inputImageTexture, textureCoordinate);
-                vec3 c = tex.rgb;
-                float skinMask = detectSkinMask(c);
+                vec3 srgb = tex.rgb;
+                float skinMask = detectSkinMask(srgb);
 
-                // 1. Smart HDR 5 Tone Mapping: jaga detail highlight & shadow tanpa oversaturasi
+                // Masuk ke Linear Space
+                vec3 c = toLinear(srgb);
+
+                // 1. Koreksi Sensor Sony IMX882 (POCO M7 Pro 5G):
+                // POCO cenderung punya sedikit magenta cast & cool tint di midtone.
+                // Kita netralkan magenta (+1.5% hijau) dan beri kehangatan khas Apple.
                 float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-                float shadowLift = smoothstep(0.45, 0.04, luma) * 0.12;
-                float highlightCompress = smoothstep(0.62, 1.0, luma) * 0.10;
-                c = c + shadowLift * (1.0 - c) - highlightCompress * c;
-                c = clamp(c, 0.0, 1.0);
+                float lowLight = smoothstep(0.45, 0.04, luma);
 
-                // 2. White Balance iPhone 15: netral saat terang, sedikit hangat saat indoor/low-light
-                float lowLightFactor = smoothstep(0.55, 0.15, luma);
-                float baseWarmth = mix(0.012, 0.042, lowLightFactor);
-                c.r = clamp(c.r + baseWarmth * (1.0 - c.r) * 0.65, 0.0, 1.0);
-                c.g = clamp(c.g + baseWarmth * (1.0 - c.g) * 0.25, 0.0, 1.0);
-                c.b = clamp(c.b - baseWarmth * c.b * 0.55, 0.0, 1.0);
-
-                // 3. Kontras natural seimbang (gradasi halus pada wajah/kulit)
-                vec3 sCurve = c * c * (3.0 - 2.0 * c);
-                float contrastWeight = mix(0.24, 0.12, skinMask);
-                float styleSat = 1.06;
+                float baseWarm = mix(0.048, 0.095, lowLight);
                 float styleWarm = 0.0;
-
-                // 4. Photographic Styles (tanpa merusak warna kulit)
-                if (uStyle == 1) { // Rich Contrast
-                    contrastWeight = mix(0.42, 0.20, skinMask);
-                    c -= smoothstep(0.25, 0.0, luma) * 0.045 * c;
-                } else if (uStyle == 2) { // Vibrant
-                    styleSat = mix(1.22, 1.05, skinMask);
-                } else if (uStyle == 3) { // Warm
-                    styleWarm = mix(0.055, 0.018, skinMask);
+                if (uStyle == 3) { // Warm
+                    styleWarm = mix(0.11, 0.04, skinMask);
                 } else if (uStyle == 4) { // Cool
-                    styleWarm = mix(-0.050, -0.012, skinMask);
+                    styleWarm = mix(-0.10, -0.03, skinMask);
+                }
+
+                float totalWarm = baseWarm + styleWarm;
+                c.r *= (1.0 + totalWarm);
+                c.g *= (1.0 + 0.015 + totalWarm * 0.22); // Buang tint ungu/magenta khas sensor Sony POCO
+                c.b *= (1.0 - totalWarm * 0.88);
+
+                // 2. Smart HDR Tone Mapping (Angkat shadow gelap f/1.5 POCO tanpa bikin abu-abu)
+                float newLumaLin = dot(c, vec3(0.2126, 0.7152, 0.0722));
+                float shadowLift = smoothstep(0.28, 0.008, newLumaLin) * 0.055;
+                float highlightRollOff = smoothstep(0.40, 1.0, newLumaLin) * 0.16;
+                float targetLuma = newLumaLin + shadowLift * (1.0 - newLumaLin) - highlightRollOff * newLumaLin;
+                c *= (targetLuma / max(newLumaLin, 0.0001));
+
+                // Kembali ke sRGB untuk Color Grading presisi
+                c = toSRGB(clamp(c, 0.0, 1.0));
+
+                // 3. Kurva Kontras & Photographic Styles
+                vec3 sCurve = c * c * (3.0 - 2.0 * c);
+                // POCO butuh sedikit dorongan kontras di midtone agar berdimensi seperti iPhone
+                float contrastWeight = mix(0.24, 0.11, skinMask);
+                float styleSat = 1.0;
+
+                if (uStyle == 1) { // Rich Contrast
+                    contrastWeight = mix(0.42, 0.19, skinMask);
+                    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+                    c -= smoothstep(0.26, 0.0, lum) * 0.055 * c;
+                } else if (uStyle == 2) { // Vibrant
+                    styleSat = mix(1.15, 1.03, skinMask);
                 }
 
                 c = mix(c, sCurve, contrastWeight);
-                c.r = clamp(c.r + styleWarm * (1.0 - c.r), 0.0, 1.0);
-                c.b = clamp(c.b - styleWarm * (1.0 - c.b), 0.0, 1.0);
 
-                // 5. Vibrance terkendali (warna akurat & tidak mencolok berlebihan)
-                float newLuma = dot(c, vec3(0.299, 0.587, 0.114));
+                // 4. Apple Color Science (Pemetaan Warna Langit, Daun, & Merah)
+                float lumFinal = dot(c, vec3(0.2126, 0.7152, 0.0722));
                 float maxCh = max(c.r, max(c.g, c.b));
                 float minCh = min(c.r, min(c.g, c.b));
-                float nonSkinVibrance = 1.0 + 0.08 * (1.0 - (maxCh - minCh));
-                float finalSat = mix(styleSat * nonSkinVibrance, 1.02, skinMask);
-                c = mix(vec3(newLuma), c, finalSat);
+                float sat = maxCh - minCh;
+
+                // Redam warna yang terlalu pekat (merah/oranye POCO) agar tidak clipping
+                float softRollOff = mix(1.0, 0.90, smoothstep(0.48, 0.88, sat));
+                float finalSat = mix(styleSat * softRollOff, 1.01, skinMask);
+                c = mix(vec3(lumFinal), c, finalSat);
+
+                // Geser hijau daun POCO (cool green) ke olive-warm khas iPhone
+                float greenMask = smoothstep(0.04, 0.22, c.g - max(c.r, c.b));
+                c.r += greenMask * 0.030;
+                c.b -= greenMask * 0.018;
+
+                // Geser biru langit POCO (deep blue) ke clean sky-blue khas iPhone
+                float blueMask = smoothstep(0.06, 0.28, c.b - max(c.r, c.g));
+                c.g += blueMask * 0.022;
+                c.r -= blueMask * 0.010;
+
+                // Haluskan warna kulit ke tone golden-peach khas Apple
+                c.r += skinMask * 0.012;
+                c.g += skinMask * 0.006;
 
                 gl_FragColor = vec4(clamp(c, 0.0, 1.0), tex.a);
             }
         """
     }
-}
+    }
+    
