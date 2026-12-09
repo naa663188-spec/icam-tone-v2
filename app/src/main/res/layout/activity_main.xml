@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <jp.co.cyberagent.android.gpuimage.GPUImageView
+        android:id="@+id/gpuImageView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Top Floating Liquid Glass Bar + Photographic Styles Toggle -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:paddingTop="42dp">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp">
+
+            <TextView
+                android:id="@+id/btnFlash"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_alignParentStart="true"
+                android:background="@drawable/ios26_glass_circle"
+                android:gravity="center"
+                android:text="⚡"
+                android:textColor="#88FFFFFF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/btnStyleBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_centerInParent="true"
+                android:background="@drawable/ios26_glass_pill"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="SMART HDR 5  ·  STANDARD"
+                android:textColor="#FFD60A"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnStylesToggle"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_alignParentEnd="true"
+                android:background="@drawable/ios26_glass_circle"
+                android:gravity="center"
+                android:text="❐"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp" />
+        </RelativeLayout>
+
+        <!-- Photographic Styles Strip -->
+        <HorizontalScrollView
+            android:id="@+id/stylesBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none"
+            android:paddingHorizontal="16dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/ios26_glass_pill"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="6dp">
+
+                <TextView android:id="@+id/styleStandard" android:layout_width="wrap_content" android:layout_height="26dp" android:background="@drawable/ios26_active_tab" android:gravity="center" android:paddingHorizontal="12dp" android:text="Standard" android:textColor="#FFD60A" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:id="@+id/styleRich" android:layout_width="wrap_content" android:layout_height="26dp" android:gravity="center" android:paddingHorizontal="12dp" android:text="Rich Contrast" android:textColor="#FFFFFF" android:textSize="11sp" />
+                <TextView android:id="@+id/styleVibrant" android:layout_width="wrap_content" android:layout_height="26dp" android:gravity="center" android:paddingHorizontal="12dp" android:text="Vibrant" android:textColor="#FFFFFF" android:textSize="11sp" />
+                <TextView android:id="@+id/styleWarm" android:layout_width="wrap_content" android:layout_height="26dp" android:gravity="center" android:paddingHorizontal="12dp" android:text="Warm" android:textColor="#FFFFFF" android:textSize="11sp" />
+                <TextView android:id="@+id/styleCool" android:layout_width="wrap_content" android:layout_height="26dp" android:gravity="center" android:paddingHorizontal="12dp" android:text="Cool" android:textColor="#FFFFFF" android:textSize="11sp" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- Bottom iOS 26 Liquid Glass Controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingBottom="28dp">
+
+        <!-- Consistent Lens Selector (1x / 2x) -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/ios26_glass_pill"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="5dp">
+
+            <TextView
+                android:id="@+id/btnZoom1x"
+                android:layout_width="32dp"
+                android:layout_height="30dp"
+                android:background="@drawable/ios26_active_tab"
+                android:gravity="center"
+                android:text="1x"
+                android:textColor="#FFD60A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnZoom2x"
+                android:layout_width="32dp"
+                android:layout_height="30dp"
+                android:layout_marginStart="4dp"
+                android:gravity="center"
+                android:text="2"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Primary Shutter Row -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="84dp"
+            android:paddingHorizontal="34dp">
+
+            <FrameLayout
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/ios26_glass_circle"
+                android:padding="2dp">
+
+                <ImageView
+                    android:id="@+id/imgThumb"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop" />
+            </FrameLayout>
+
+            <View
+                android:id="@+id/btnCapture"
+                android:layout_width="78dp"
+                android:layout_height="78dp"
+                android:layout_centerInParent="true"
+                android:background="@drawable/ios26_shutter" />
+
+            <TextView
+                android:id="@+id/btnSwitchCam"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/ios26_glass_circle"
+                android:gravity="center"
+                android:text="↻"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp" />
+        </RelativeLayout>
+
+        <!-- iOS 26 Floating Liquid Glass Mode Capsule BELOW Shutter -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/ios26_glass_pill"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
+
+            <TextView
+                android:id="@+id/modeVideo"
+                android:layout_width="78dp"
+                android:layout_height="30dp"
+                android:gravity="center"
+                android:letterSpacing="0.06"
+                android:text="VIDEO"
+                android:textColor="#DDFFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/modePhoto"
+                android:layout_width="78dp"
+                android:layout_height="30dp"
+                android:background="@drawable/ios26_active_tab"
+                android:gravity="center"
+                android:letterSpacing="0.06"
+                android:text="PHOTO"
+                android:textColor="#FFD60A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/modePortrait"
+                android:layout_width="86dp"
+                android:layout_height="30dp"
+                android:gravity="center"
+                android:letterSpacing="0.06"
+                android:text="PORTRAIT"
+                android:textColor="#DDFFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
